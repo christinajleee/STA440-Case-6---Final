@@ -1,0 +1,93 @@
+---
+title: "EDA"
+format: pdf
+---
+
+```{r}
+load("~/STA440-Case-6---Final/REE.RData")
+data <- REE
+
+library(tidyverse)
+library(ggplot2)
+library(dplyr)
+```
+```{r}
+data |>
+  group_by(ICUorSDU) |>
+  summarise(mean_REE = mean(REE), sd_REE = sd(REE))
+
+data |>
+  group_by(Obese) |>
+  summarise(mean_REE = mean(REE), sd_REE = sd(REE))
+
+data |>
+  group_by(Ventilator) |>
+  summarise(mean_REE = mean(REE), sd_REE = sd(REE))
+
+```
+```{r}
+data |>
+  group_by(ICUorSDU) |>
+  summarise(mean_REEperKG = mean(REEperKG), sd_REEperKG = sd(REEperKG))
+
+data |>
+  group_by(Obese) |>
+  summarise(mean_REEperKG = mean(REEperKG), sd_REEperKG = sd(REEperKG))
+
+data |>
+  group_by(Ventilator) |>
+  summarise(mean_REEperKG = mean(REEperKG), sd_REEperKG = sd(REEperKG))
+
+```
+```{r}
+hist(data$REE)
+hist(data$REEperKG)
+boxplot(REE ~ Obese, data=data)
+boxplot(REE ~ Ventilator, data=data)
+boxplot(REE ~ ICUorSDU, data=data)
+
+boxplot(REEperKG ~ Obese, data=data)
+boxplot(REEperKG ~ Ventilator, data=data)
+boxplot(REEperKG ~ ICUorSDU, data=data)
+
+```
+```{r}
+ggplot(data, aes(x = Measurement, y = REE, group = ID, color = ID)) +
+    geom_line() + geom_point() +
+    theme_minimal()
+```
+```{r}
+ggplot(data, aes(x = Measurement, y = REE, group = ID, color = ID)) +
+  geom_line() + geom_point(size=2) +
+  theme_minimal() +
+  labs(title = "REE Trajectories by Patient")
+
+ggplot(data, aes(x = Measurement, y = REEperKG, group = ID, color = ID)) +
+  geom_line() + geom_point(size=2) +
+  theme_minimal() +
+  labs(title = "REEperKG Trajectories by Patient")
+
+```
+```{r}
+table(data$Obese, data$Ventilator)
+table(data$Obese, data$ICUorSDU)
+
+ggplot(data, aes(x = BMI, y = REE)) +
+  geom_point() + geom_smooth(method="lm")
+
+ggplot(data, aes(x = BMI, y = REEperKG)) +
+  geom_point() + geom_smooth(method="lm")
+
+lm1 <- lm(REE ~ Obese + Ventilator + ICUorSDU, data=data)
+plot(resid(lm1))
+
+
+```
+
+
+
+
+
+
+
+

@@ -1,0 +1,234 @@
+---
+title: "Post–Surgery Resting Energy Expenditure - Report"
+author: "Christina Lee"
+format: pdf
+geometry: "margin=0.7in"
+linestretch: 0.95
+fontsize: 11pt
+---
+
+## Background
+
+When a patient is recovering from surgery, they often have to go through a complex recovery process where it is vital to understand their metabolic needs to provide them with the most optimized care. A method called indirect calorimetry is used to measure how much energy is being used through respiration. This method is used to measure Resting energy expenditure (REE), which is important in helping guide nutritional support for a patient and their post operation outcome. In this study, indirect calorimetry was used to evaluate REE in cardiac surgery patients during their time in the intensive care unit and later in the step down unit.
+
+## Research Questions
+
+The purpose of this study is to characterize the relationship between resting energy expenditure (REE) to obesity status, ventilator use, and patient location (ICU vs SDU). A second goal of this study is to determine whether these conclusions change when REE is adjusted for body weight through the REE per kilogram (REEperKG) measurement.
+
+## Data
+
+The dataset includes information for 11 cardiac surgery patients (4 obese and 7 non obese). A total of 35 indirect calorimetry measurements were collected during the recovery period. These measurements included REE, REE per kilogram of body weight, patient identification, the measurement number, BMI, obesity indicator, ventilator use, and whether the patient was located in the intensive care unit (ICU) or the step down unit (SDU) at the time of measurement. The data was collected longitudinally to capture the changes in metabolic demand throughout the patients’ recovery process.
+
+## EDA
+
+In my exploratory data analysis, I first looked at the REE values across patients by plotting REE over the measurement index for each subject. This helped me see how each patient’s metabolic demand changed throughout recovery. The plot showed that some patients had increasing REE values over time, while others had decreasing or inconsistent patterns (Figure 1). The slopes were not consistent for every patient, which suggested that random slopes may not be well supported due to the small number of repeated measurements for each subject. I also compared the mean REE values for obese and non obese patients. Obese patients had higher REE values (Figure 2), which indicates a clear difference in the absolute metabolic demand. In contrast, when I looked at REE per kilogram based on obesity status, the difference was much smaller (Figure 3). This suggests that the higher REE values in obese patients may be driven by body mass rather than by the metabolic rate per kilogram. I also looked at REE and REE per kilogram values by ventilator status and patient location. Patients who used a ventilator had lower REE and REEperKG values than those who did not (Figure 4 & 5). Patients measured in the step down unit had slightly higher REE and REEperKG values than those in the intensive care unit (Figure 6 & 7). These results showed that obesity status, ventilator use, and patient location may all influence REE and should be included in the model. The exploratory analysis overall supported the idea that obesity status would likely be a strong predictor for the model.
+
+## Frequentist Model
+I fit two parallel models:
+where (i) indexes the measurements and (j) indexes the patients
+$$
+\text{REE}_{ij} = \beta_{0} 
++ \beta_{1}\,\text{Obese}_{ij} 
++ \beta_{2}\,\text{Ventilator}_{ij}
++ \beta_{3}\,\text{ICUorSDU}_{ij} 
++ \beta_{4}\,\text{Measurement}_{ij}
++ u_{j} + \varepsilon_{ij}
+$$
+
+$$
+\text{REEperKG}_{ij} = \beta_{0} 
++ \beta_{1}\,\text{Obese}_{ij} 
++ \beta_{2}\,\text{Ventilator}_{ij}
++ \beta_{3}\,\text{ICUorSDU}_{ij} 
++ \beta_{4}\,\text{Measurement}_{ij}
++ u_{j} + \varepsilon_{ij}
+$$
+
+$$
+u_{j} \sim \mathcal{N}(0, \sigma_{u}^{2}), 
+\qquad 
+\varepsilon_{ij} \sim \mathcal{N}(0, \sigma^{2})
+$$ 
+
+## Implementation
+
+Because the dataset had repeated measurements for each patient, a linear mixed effects model was the best choice. Multiple REE values from the same patient violate the independence assumption of ordinary linear regression. A mixed model allows patient-specific random effects, which account for correlation within each patient and differences in baseline REE levels. This matched what I saw in the exploratory data analysis, where patients began at different baseline points (Figure 1). Based on the exploratory analysis and the objectives of the case, the fixed effects in the model included obesity status, ventilator use, patient location, and measurement number. Obesity status was the primary predictor of interest as specified in the research objectives. Ventilator use and patient location (ICU vs SDU) were included as potential confounders, since both the recovery stage and ventilator support could independently affect the metabolic demand beyond the obesity status. Measurement number was included to capture the time trends in REE throughout the recovery process. The exploratory data analysis supported these choices by showing clear differences by obesity status and meaningful variation by ventilator use and patient location.
+
+## Model
+
+To choose the random effects, I compared a model with only a random intercept to one with both a random intercept and a random slope. The random slope model allows patients to have different trends over time, but this dataset was too small to support it. The random slope model had unstable estimates, fitting problems, and many patients did not have enough repeated measurements for a slope (Table 1). Although the tests showed the likelihood ratio test for the REE random slope model being close to significance (p = 0.061, Table 1), there were other concerns like unstable estimates, convergence issues, and a scarce number of repeated measurements per patient supporting the simpler random intercept model more. The AIC values further confirmed this choice (Table 2). The overall model comparison also supported choosing the random intercept model, since it had more stable AIC, BIC, and log likelihood values than the random slope models (Table 3). Because of this, I selected the random intercept model as the final model.
+
+## Evaluation
+
+Before fitting the models, the dataset was cleaned and the categorical variables were converted into factors. I fit the models using the lmer function in R with the default REML (restricted maximum likelihood) estimation, and created one model for REE and one for REE per kilogram. For each outcome, I also fit a random slope version to compare it with the random intercept model. I used likelihood ratio tests to check whether random slopes improved the fit and looked at the variance and other diagnostics. All checks showed that the random slope model did not add useful information and did not fit the data well, while the random intercept model remained stable. This supported choosing the random intercept model as the final model.
+
+## Results
+
+The final REE model included obesity status, ventilator use, patient location, and the measurement number as fixed effects, with a random intercept for each patient (Table 4 & 5). Obesity had the strongest relationship with REE. Obese patients had an estimated increase of 488.24 kilocalories per day, which was statistically significant (p = 0.0118). Ventilator use had a decrease of 323.60 kilocalories per day, but this was still not significant (p = 0.0599). Patient location also had a non significant effect, with step down unit patients increasing 212.71 kilocalories per day (p = 0.2604). Measurement number also did not show a meaningful change (−72.72 kilocalories, p = 0.2499). These results support the fact that obesity has the strongest influence on REE, while the other variables were weaker with non significant effects. However, the REE per kilogram model showed a different result. The obesity estimate was −2.98 kcal/kg, which was not significant (p = 0.326). This indicates that obese and non obese patients have similar metabolic rates when adjusted for body weight. Ventilator use (−2.64 kcal/kg), patient location (3.18 kcal/kg), and measurement number (−0.80 kcal/kg) were also not significant. This supports the idea that higher total REE in obese patients is due to body size rather than a higher metabolic rate per kilogram.
+
+## Goodness of Fit
+
+The residual QQ plots for both REE and REE per kilogram showed that most points were close to the diagonal line (Figures 8 & 9). This suggests that the residuals were approximately normal. The residuals versus fitted values did not show strong patterns, supporting the constant variance assumption (Figure 10 & 11). Overall, these diagnostics showed that the random intercept models fit the data well.
+
+## Shortcomings/Assumptions
+
+The main limitation of this study is the small sample size. Only 11 patients were included, and many had only two or three measurements. This limited the ability to estimate random slopes. Additionally, measurement number was used to track time, but it does not represent the exact number of days after surgery. This may affect the overall interpretation. The mixed effects model also assumes that random effects and residuals follow normal distributions. Although the diagnostic plots did not show major concerns, the small sample size makes it difficult to be certain. The dataset also did not include other variables like presence of illnesses or medication use, which could affect the REE.
+
+## Conclusion
+
+The results show that obesity status is strongly associated with the total resting energy expenditure in post-surgery patients. Obese patients had much higher REE values than non obese patients, with an estimated difference of about 488 kilocalories per day. When REE was adjusted for weight, obesity was not significant anymore. This means that obese and non obese patients have similar metabolic rates per kilogram. Ventilator use showed a small trend toward lower REE, while patient location and measurement number did not have meaningful effects. These findings highlight that body size plays an important role in determining energy needs and can help guide nutritional planning during recovery.
+
+# Appendix
+
+```{r echo=FALSE, include=FALSE}
+load("~/STA440-Case-6---Final/REE.RData")
+data <- REE
+
+library(tidyverse)
+library(ggplot2)
+library(dplyr)
+library(lme4)
+library(pbkrtest)
+library(lmerTest)
+library(broom.mixed)
+```
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="REE Trajectories by Patient"}
+ggplot(data, aes(x = Measurement, y = REE, group = ID, color = ID)) +
+  geom_line() + geom_point(size=2) +
+  theme_minimal() +
+  labs(title = "REE Trajectories by Patient")
+```
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="REE and Obesity Status"}
+boxplot(REE ~ Obese, data=data)
+```
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="REEperKG and Obesity Status"}
+boxplot(REEperKG ~ Obese, data=data)
+```
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="REE and Ventilator Use"}
+boxplot(REE ~ Ventilator, data=data)
+```
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="REEperKG and Ventilator Use"}
+boxplot(REEperKG ~ Ventilator, data=data)
+```
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="REE and Location"}
+boxplot(REE ~ ICUorSDU, data=data)
+```
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="REEperKG and Location"}
+boxplot(REEperKG ~ ICUorSDU, data=data)
+```
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE}
+m1 <- lmer(REE ~ Obese + Ventilator + ICUorSDU + Measurement +
+             (Measurement | ID), data = data)
+
+m0 <- lmer(REE ~ Obese + Ventilator + ICUorSDU + Measurement +
+             (1 | ID), data = data)
+
+# REEperKG models
+m2 <- lmer(REEperKG ~ Obese + Ventilator + ICUorSDU + Measurement +
+             (Measurement | ID), data = data)
+
+m3 <- lmer(REEperKG ~ Obese + Ventilator + ICUorSDU + Measurement +
+             (1 | ID), data = data)
+```
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE}
+# Compare random slopes vs random intercepts
+
+library(knitr)
+
+# Compare random slope vs random intercept for REE
+comp_REE <- anova(m1, m0)
+kable(comp_REE, caption = "Comparison of REE Models: Random Slope (m1) vs Random Intercept (m0)")
+
+# Compare random slope vs random intercept for REEperKG
+comp_REEperKG <- anova(m2, m3)
+kable(comp_REEperKG, caption = "Comparison of REEperKG Models: Random Slope (m2) vs Random Intercept (m3)")
+```
+
+```{r, echo=FALSE, warning=FALSE}
+model_comparison <- tibble(
+  Model = c("m1: REE, random slope", 
+            "m0: REE, random intercept",
+            "m2: REEperKG, random slope",
+            "m3: REEperKG, random intercept"),
+  AIC = c(AIC(m1), AIC(m0), AIC(m2), AIC(m3)),
+  BIC = c(BIC(m1), BIC(m0), BIC(m2), BIC(m3)),
+  LogLik = c(logLik(m1), logLik(m0), logLik(m2), logLik(m3))
+)
+
+library(knitr)
+
+kable(model_comparison,
+      caption = "AIC, BIC, and Log Likelihood for All Models")
+
+```
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE}
+fixed_m0 <- tidy(m0, effects = "fixed")
+kable(fixed_m0, caption = "Fixed Effects: REE Model with Random Intercept Only (m0)")
+
+
+```
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE}
+# Fixed effects table
+fixed_m3 <- tidy(m3, effects = "fixed")
+kable(fixed_m3, caption = "Fixed Effects: REEperKG Model with Random Intercept Only (m3)")
+```
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="QQ plot for REE Model Residuals"}
+
+# Add residuals and fitted values to data
+data <- data %>%
+  mutate(
+    resid_m1 = resid(m1),
+    fitted_m1 = fitted(m1),
+    resid_m2 = resid(m2),
+    fitted_m2 = fitted(m2)
+  )
+
+# QQ plots for residuals
+ggplot(data, aes(sample = resid_m1)) +
+  stat_qq() +
+  stat_qq_line(color = "red") +
+  labs(title = "Q-Q Plot: REE Model Residuals") +
+  theme_minimal()
+```
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="QQ plot for REEperKG Model Residuals"}
+ggplot(data, aes(sample = resid_m2)) +
+  stat_qq() +
+  stat_qq_line(color = "red") +
+  labs(title = "Q-Q Plot: REEperKG Model Residuals") +
+  theme_minimal()
+```
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="Residuals vs Fitted for REE"}
+# Residuals vs Fitted for REE
+ggplot(data, aes(x = fitted_m1, y = resid_m1)) +
+  geom_point() +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "red") +
+  geom_smooth(se = FALSE) +
+  labs(title = "Residuals vs Fitted - REE Model",
+       x = "Fitted Values", y = "Residuals") +
+  theme_minimal()
+```
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="Residuals vs Fitted for REEperKG"}
+# Residuals vs Fitted for REEperKG
+ggplot(data, aes(x = fitted_m2, y = resid_m2)) +
+  geom_point() +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "red") +
+  geom_smooth(se = FALSE) +
+  labs(title = "Residuals vs Fitted - REEperKG Model",
+       x = "Fitted Values", y = "Residuals") +
+  theme_minimal()
+```
