@@ -35,7 +35,7 @@ confint(m1, parm = "beta_", method = "Wald")
 confint(m2, parm = "beta_", method = "Wald")
 
 # Add residuals and fitted values
-data <- data %>%
+data <- data |>
   mutate(
     resid_m1 = resid(m1),
     fitted_m1 = fitted(m1),
@@ -135,13 +135,13 @@ ggplot(data, aes(x = Measurement, group = ID)) +
   theme_minimal()
 
 # Outliers
-data <- data %>%
+data <- data |>
   mutate(
     std_resid_m1 = resid_m1 / sd(resid_m1),
     std_resid_m2 = resid_m2 / sd(resid_m2)
   )
 
-outliers <- data %>% filter(abs(std_resid_m1) > 2)
+outliers <- data |> filter(abs(std_resid_m1) > 2)
 print(outliers)
 
 ggplot(data, aes(x = fitted_m1, y = std_resid_m1)) +
@@ -155,8 +155,8 @@ ggplot(data, aes(x = fitted_m1, y = std_resid_m1)) +
 table(data$Measurement, data$ICUorSDU)
 table(data$Measurement, data$Ventilator)
 
-transitions <- data %>%
-  group_by(ID) %>%
+transitions <- data |>
+  group_by(ID) |>
   summarise(
     n_obs = n(),
     n_ICU = sum(ICUorSDU == "ICU"),
@@ -200,6 +200,7 @@ key_findings <- tibble(
 key_findings
 
 ```
+
 
 
 

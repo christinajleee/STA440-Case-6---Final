@@ -4,7 +4,7 @@ author: "Christina Lee"
 format: pdf
 geometry: "margin=0.7in"
 linestretch: 0.95
-fontsize: 11pt
+fontsize: 10pt
 ---
 
 ## Background
@@ -21,7 +21,8 @@ The dataset includes information for 11 cardiac surgery patients (4 obese and 7 
 
 ## EDA
 
-In my exploratory data analysis, I first looked at the REE values across patients by plotting REE over the measurement index for each subject. This helped me see how each patient’s metabolic demand changed throughout recovery. The plot showed that some patients had increasing REE values over time, while others had decreasing or inconsistent patterns (Figure 1). The slopes were not consistent for every patient, which suggested that random slopes may not be well supported due to the small number of repeated measurements for each subject. I also compared the mean REE values for obese and non obese patients. Obese patients had higher REE values (Figure 2), which indicates a clear difference in the absolute metabolic demand. In contrast, when I looked at REE per kilogram based on obesity status, the difference was much smaller (Figure 3). This suggests that the higher REE values in obese patients may be driven by body mass rather than by the metabolic rate per kilogram. I also looked at REE and REE per kilogram values by ventilator status and patient location. Patients who used a ventilator had lower REE and REEperKG values than those who did not (Figure 4 & 5). Patients measured in the step down unit had slightly higher REE and REEperKG values than those in the intensive care unit (Figure 6 & 7). These results showed that obesity status, ventilator use, and patient location may all influence REE and should be included in the model. The exploratory analysis overall supported the idea that obesity status would likely be a strong predictor for the model.
+In my exploratory data analysis, I first looked at the REE values across patients by plotting REE over the measurement index for each subject. This helped me see how each patient’s metabolic demand changed throughout recovery. The plot showed that some patients had increasing REE values over time, while others had decreasing or inconsistent patterns (Figure 1). The slopes were not consistent for every patient, which suggested that random slopes may not be well supported due to the small number of repeated measurements for each subject. I also compared the mean REE values for obese and non obese patients. Obese patients had higher REE values (Figure 2), which indicates a clear difference in the absolute metabolic demand. In contrast, when I looked at REE per kilogram based on obesity status, the difference was much smaller (Figure 3). This suggests that the higher REE values in obese patients may be driven by body mass rather than by the metabolic rate per kilogram. I also looked at REE and REE per kilogram values by ventilator status and patient location. Patients who used a ventilator had lower REE and REEperKG values than those who did not (Figure 4 & 5). Patients measured in the step down unit had slightly higher REE and REEperKG values than those in the intensive care unit (Figure 6 & 7). During this exploratory stage, I also found that ventilator use and patient location were not completely independent in the dataset (Figure 8). Every patient who used a ventilator was located in the ICU, and all the patients who were not on a ventilator were in the SDU. However, the ICU also had 7 patients who did not use a ventilator, which means that the effects can be partially separated. The complete lack of patients who used a ventilator being in the SDU means we cannot estimate an interaction between these variables. Overall, the exploratory analysis supported the idea that obesity status would likely be a strong predictor for the model.
+
 
 ## Frequentist Model
 I fit two parallel models:
@@ -52,15 +53,15 @@ $$
 
 ## Implementation
 
-Because the dataset had repeated measurements for each patient, a linear mixed effects model was the best choice. Multiple REE values from the same patient violate the independence assumption of ordinary linear regression. A mixed model allows patient-specific random effects, which account for correlation within each patient and differences in baseline REE levels. This matched what I saw in the exploratory data analysis, where patients began at different baseline points (Figure 1). Based on the exploratory analysis and the objectives of the case, the fixed effects in the model included obesity status, ventilator use, patient location, and measurement number. Obesity status was the primary predictor of interest as specified in the research objectives. Ventilator use and patient location (ICU vs SDU) were included as potential confounders, since both the recovery stage and ventilator support could independently affect the metabolic demand beyond the obesity status. Measurement number was included to capture the time trends in REE throughout the recovery process. The exploratory data analysis supported these choices by showing clear differences by obesity status and meaningful variation by ventilator use and patient location.
+Because the dataset had repeated measurements for each patient, a linear mixed effects model was the best choice. Multiple REE values from the same patient violate the independence assumption of ordinary linear regression. However, using a mixed model allows for patient specific random effects, which also account for correlation within each patient and the differences in the baseline REE levels. This matched what I saw in the exploratory data analysis because the patients all started at different baseline points (Figure 1). The fixed effects in the model included obesity status, ventilator use, patient location, and measurement number. Furthermore, obesity status was the main predictor of interest. Ventilator use and patient location (ICU/SDU) were included as predictors because they could show changes in the metabolic demand and differences were still seen in the exploratory analysis. Measurement number was also included to see the time trends in the REE. Also to mention, because the use of a ventilator and patient location were partially confounded but the ICU also included patients not using a ventilator, both variables were still included as main effects (although their interaction could not be estimated).
 
 ## Model
 
-To choose the random effects, I compared a model with only a random intercept to one with both a random intercept and a random slope. The random slope model allows patients to have different trends over time, but this dataset was too small to support it. The random slope model had unstable estimates, fitting problems, and many patients did not have enough repeated measurements for a slope (Table 1). Although the tests showed the likelihood ratio test for the REE random slope model being close to significance (p = 0.061, Table 1), there were other concerns like unstable estimates, convergence issues, and a scarce number of repeated measurements per patient supporting the simpler random intercept model more. The AIC values further confirmed this choice (Table 2). The overall model comparison also supported choosing the random intercept model, since it had more stable AIC, BIC, and log likelihood values than the random slope models (Table 3). Because of this, I selected the random intercept model as the final model.
+To choose the random effects, I compared a model with only a random intercept to one with both a random intercept and a random slope. The random slope model allows patients to have different trends over time, but this dataset was too small to support it. The random slope model had unstable estimates, fitting problems, and many patients did not have enough repeated measurements for a slope (Table 1). Although the tests showed that the likelihood ratio test for the REE random slope model was close to being significant (p = 0.061, Table 1), there were other concerns like unstable estimates, convergence issues, and a scarce number of repeated measurements per patient that ultimately supported the simpler random intercept model more. The AIC values also further confirmed this choice (Table 2). The overall model comparison supported choosing the random intercept model, since it had more stable AIC, BIC, and log likelihood values than the random slope models (Table 3). Because of this, I selected the random intercept model as the final model.
 
 ## Evaluation
 
-Before fitting the models, the dataset was cleaned and the categorical variables were converted into factors. I fit the models using the lmer function in R with the default REML (restricted maximum likelihood) estimation, and created one model for REE and one for REE per kilogram. For each outcome, I also fit a random slope version to compare it with the random intercept model. I used likelihood ratio tests to check whether random slopes improved the fit and looked at the variance and other diagnostics. All checks showed that the random slope model did not add useful information and did not fit the data well, while the random intercept model remained stable. This supported choosing the random intercept model as the final model.
+Before fitting the models, the dataset was cleaned and the categorical variables were converted into factors. I fit the models using the lmer function in R with the default REML (restricted maximum likelihood) estimation, and created one model for REE and one for REE per kilogram. For each outcome, I also fit a random slope version to compare it with the random intercept model. I used likelihood ratio tests to check whether random slopes improved the fit and looked at the variance and other diagnostics. All of the checks showed that the random slope model did not add useful information and did not fit the data well, while the random intercept model remained more stable. This supported choosing the random intercept model as the final model.
 
 ## Results
 
@@ -68,11 +69,11 @@ The final REE model included obesity status, ventilator use, patient location, a
 
 ## Goodness of Fit
 
-The residual QQ plots for both REE and REE per kilogram showed that most points were close to the diagonal line (Figures 8 & 9). This suggests that the residuals were approximately normal. The residuals versus fitted values did not show strong patterns, supporting the constant variance assumption (Figure 10 & 11). Overall, these diagnostics showed that the random intercept models fit the data well.
+The residual QQ plots for both REE and REE per kilogram showed that most points were close to the diagonal line (Figures 9 & 10). This suggests that the residuals were approximately normal. The residuals versus fitted values did not show strong patterns, supporting the constant variance assumption (Figure 11 & 12). Overall, these diagnostics showed that the random intercept models fit the data well.
 
 ## Shortcomings/Assumptions
 
-The main limitation of this study is the small sample size. Only 11 patients were included, and many had only two or three measurements. This limited the ability to estimate random slopes. Additionally, measurement number was used to track time, but it does not represent the exact number of days after surgery. This may affect the overall interpretation. The mixed effects model also assumes that random effects and residuals follow normal distributions. Although the diagnostic plots did not show major concerns, the small sample size makes it difficult to be certain. The dataset also did not include other variables like presence of illnesses or medication use, which could affect the REE.
+The main limitation of this study is the small sample size. Only 11 patients were included, and many had only two or three measurements. This limited the ability to estimate random slopes. Additionally, measurement number was used to track time, but it does not represent the exact number of days after surgery. This may affect the overall interpretation. The mixed effects model also assumes that random effects and residuals follow normal distributions. Although the diagnostic plots did not show major concerns, the small sample size made it challenging to make sure of this. The dataset also did not include other variables like presence of illnesses or medication use, which could affect the REE. Another limitation is that ventilator use and patient location were partially confounded. All patients who used a ventilator were in the ICU, and all patients in the SDU were not using a ventilator. However, the ICU also included patients who did not use a ventilator. Therefore, this means that the effects of ventilator use and location cannot be completely separated, and their interaction could not be estimated.
 
 ## Conclusion
 
@@ -123,20 +124,22 @@ boxplot(REE ~ ICUorSDU, data=data)
 ```{r, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="REEperKG and Location"}
 boxplot(REEperKG ~ ICUorSDU, data=data)
 ```
+```{r, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="ICU/SDU x Ventilator"}
+ggplot(data, aes(x = ICUorSDU, fill = factor(Ventilator))) +
+  geom_bar(position = "dodge") +
+  labs(title = "Ventilator Use by Unit",
+       x = "Unit (ICU or SDU)",
+       fill = "Ventilator")
+```
+
 
 ```{r, echo=FALSE, warning=FALSE, message=FALSE}
-m1 <- lmer(REE ~ Obese + Ventilator + ICUorSDU + Measurement +
-             (Measurement | ID), data = data)
-
-m0 <- lmer(REE ~ Obese + Ventilator + ICUorSDU + Measurement +
-             (1 | ID), data = data)
+m1 <- lmer(REE ~ Obese + Ventilator + ICUorSDU + Measurement + (Measurement | ID), data = data)
+m0 <- lmer(REE ~ Obese + Ventilator + ICUorSDU + Measurement + (1 | ID), data = data)
 
 # REEperKG models
-m2 <- lmer(REEperKG ~ Obese + Ventilator + ICUorSDU + Measurement +
-             (Measurement | ID), data = data)
-
-m3 <- lmer(REEperKG ~ Obese + Ventilator + ICUorSDU + Measurement +
-             (1 | ID), data = data)
+m2 <- lmer(REEperKG ~ Obese + Ventilator + ICUorSDU + Measurement + (Measurement | ID), data = data)
+m3 <- lmer(REEperKG ~ Obese + Ventilator + ICUorSDU + Measurement + (1 | ID), data = data)
 ```
 
 ```{r, echo=FALSE, warning=FALSE, message=FALSE}

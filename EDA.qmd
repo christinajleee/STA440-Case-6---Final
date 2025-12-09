@@ -83,6 +83,58 @@ plot(resid(lm1))
 
 
 ```
+```{r}
+data |>
+  mutate(Ventilator = ifelse(Ventilator == 1, "Yes Ventilator", "No Ventilator")) |>
+  group_by(Ventilator, ICUorSDU) |>
+  summarise(n = n()) |>
+  tidyr::pivot_wider(names_from = ICUorSDU, values_from = n)
+
+```
+```{r}
+ggplot(data, aes(x = ICUorSDU, fill = factor(Ventilator))) +
+  geom_bar(position = "dodge") +
+  labs(title = "Ventilator Use by Unit",
+       x = "Unit (ICU or SDU)",
+       fill = "Ventilator")
+
+```
+```{r}
+data |>
+  group_by(ICUorSDU, Ventilator) |>
+  summarise(mean_REE = mean(REE), sd_REE = sd(REE), n = n())
+
+data |>
+  group_by(ICUorSDU, Ventilator) |>
+  summarise(mean_REEperKG = mean(REEperKG), sd_REEperKG = sd(REEperKG), n = n())
+
+```
+```{r}
+lm(REE ~ Obese * Ventilator, data = data) |> summary()
+
+```
+```{r}
+lm(REE ~ Ventilator * ICUorSDU, data = data) |> summary()
+
+```
+```{r}
+ggplot(data, aes(x = Obese, y = REE, color = factor(Ventilator))) +
+  geom_point() +
+  geom_smooth(method = "lm") +
+  labs(title = "REE by Obesity and Ventilator Status")
+
+ggplot(data, aes(x = Obese, y = REE, color = ICUorSDU)) +
+  geom_point() +
+  geom_smooth(method = "lm") +
+  labs(title = "REE by Obesity and Unit")
+
+```
+
+
+
+
+
+
 
 
 
